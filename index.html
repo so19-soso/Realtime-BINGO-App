@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6efe3">
+<title>ビンゴマシーン</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎱%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6efe3;--ink:#2a1d3b;--sub:#6d5f80;--card:#fffaf0;--line:#e3d6bf;
+--b:#e8453c;--i:#f29b1d;--n:#1f9a62;--g:#2b7de0;--o:#8a4fd1;--ok:#1f9a62;--warn:#d98200;--stop:#d63a31;color-scheme:light}
+:root[data-dark]{--bg:#1a1226;--ink:#f4ecff;--sub:#b3a5c9;--card:#261a37;--line:#3f2f58;
+--b:#ff6a60;--i:#ffb347;--n:#3ccf8e;--g:#5a9cff;--o:#b184f0;--ok:#3ccf8e;--warn:#ffb347;--stop:#ff6a60;color-scheme:dark}
+*{box-sizing:border-box}
+html{font-size:100%;-webkit-text-size-adjust:100%}
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5;
+font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.page{min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.7rem 1rem;font-size:.9rem;color:var(--sub)}
+.bar b{color:var(--ink)}.tools{display:flex;align-items:center;gap:.6rem}
+.conn{display:flex;align-items:center;gap:.4rem;font-weight:700;color:var(--ink);font-size:.85rem}
+.dot{width:.7rem;height:.7rem;border-radius:50%;background:var(--sub)}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 .22rem color-mix(in srgb,var(--ok) 30%,transparent)}
+.dot.ng{background:var(--stop);box-shadow:0 0 0 .22rem color-mix(in srgb,var(--stop) 30%,transparent)}
+.ic{border:1.5px solid var(--line);background:var(--card);border-radius:.7rem;padding:.2rem .5rem;cursor:pointer}
+.main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:.5rem 1.2rem 1.5rem;text-align:center;width:100%;max-width:34rem;margin:0 auto}
+.btn{border:0;border-radius:1rem;padding:.9rem 1.2rem;font-weight:800;color:#fff;background:var(--ink);cursor:pointer;width:100%;font-size:1rem}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.go{background:var(--ok)}.btn.warn{background:var(--warn)}.btn.stop{background:var(--stop)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.draw{font-size:1.6rem;padding:1.2rem;background:var(--b);box-shadow:0 .4rem 0 color-mix(in srgb,var(--b) 60%,#000)}
+.btn.draw:active:not([disabled]){transform:translateY(.25rem);box-shadow:0 .15rem 0 color-mix(in srgb,var(--b) 60%,#000)}
+.row{display:flex;gap:.6rem;width:100%}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:1.2rem;padding:1rem;width:100%;text-align:left}
+.card h2{margin:0 0 .6rem;font-size:1.05rem}
+input,select{width:100%;padding:.7rem .8rem;border-radius:.8rem;border:1.5px solid var(--line);background:var(--bg);margin-bottom:.6rem}
+.badge{display:inline-block;padding:.15rem .8rem;border-radius:99px;color:#fff;font-weight:800;font-size:.9rem}
+.badge.w{background:var(--warn)}.badge.g{background:var(--ok)}.badge.n{background:var(--sub)}.badge.r{background:var(--stop)}
+.sub{color:var(--sub);font-size:.9rem}.err{color:var(--stop);font-weight:700;min-height:1.4em}
+.spin{width:3.4rem;height:3.4rem;border-radius:50%;border:.4rem solid var(--line);border-top-color:var(--b);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* ボール：色玉の中に白い円、その中に大きな濃色の数字 */
+.ball{--s:min(78vw,46dvh,22rem);width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;flex:none;
+background:radial-gradient(circle at 33% 26%,rgba(255,255,255,.5),transparent 36%),var(--c);
+box-shadow:inset -.5rem -.8rem 1.4rem rgba(0,0,0,.28),0 .9rem 1.6rem rgba(0,0,0,.25)}
+.ball.m{--s:min(56vw,30dvh,15rem)}
+.disc{width:70%;height:70%;border-radius:50%;background:#fff;color:#1a1226;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:inset 0 0 0 .3rem rgba(0,0,0,.06)}
+.disc .l{font-weight:900;font-size:calc(var(--s)*.11);color:var(--c);margin-bottom:.04em}
+.disc .n{font-weight:900;font-size:calc(var(--s)*.38);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.ball.w3 .n{font-size:calc(var(--s)*.29)}
+.ball.roll{animation:roll 1.3s cubic-bezier(.25,.8,.35,1) both}
+@keyframes roll{0%{transform:translateX(-115vw) rotate(-1000deg)}68%{transform:translateX(4%) rotate(24deg)}84%{transform:translateX(-1.5%) rotate(-7deg)}100%{transform:none}}
+.page,.scr{overflow-x:clip}
+@media (prefers-reduced-motion:reduce){.ball.roll,.spin{animation:none}}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center}
+.chip{min-width:2.2rem;height:2.2rem;padding:0 .3rem;border-radius:99px;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:800;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.7rem,1fr));gap:.3rem;width:100%}
+.cell{aspect-ratio:1;display:grid;place-items:center;border-radius:.6rem;border:1.5px solid var(--line);color:var(--sub);font-weight:700;font-size:.95rem}
+.cell.hit{background:var(--c);border-color:var(--c);color:#fff}
+.cell.last{outline:.2rem solid var(--ink);outline-offset:.1rem}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:9;display:flex;flex-direction:column;gap:.8rem;padding:calc(env(safe-area-inset-top) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 1rem);overflow:auto}
+.sheet[hidden]{display:none}
+.sheet h3{margin:0}
+canvas.qr{width:11rem;height:11rem;border-radius:.8rem;border:2px solid var(--line);align-self:center}
+.link{display:flex;gap:.4rem;align-items:center;margin-bottom:.5rem}.link input{margin:0;font-size:.8rem}
+.link button{white-space:nowrap;border:1.5px solid var(--line);background:var(--card);border-radius:.7rem;padding:.6rem .8rem;cursor:pointer;font-weight:700}
+details summary{cursor:pointer;font-weight:800}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1.5px solid var(--line);border-radius:.8rem;padding:.7rem;font-size:.75rem;user-select:all}
+.scr{display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:center;align-items:center;padding:1rem;flex:1}
+.scr .ball{--s:min(80vw,62dvh,30rem)}.scr .side{flex:1;min-width:min(100%,22rem);max-width:40rem}
+.scr .cell{font-size:1.1rem}
+h1{margin:.2rem 0;font-size:1.8rem}
+/* ホストが選ぶテーマ（全員の画面に反映） */
+:root[data-th=pop]{--bg:#fff3a8;--ink:#2b1055;--sub:#7a4fa0;--card:#fff;--line:#2b1055;--b:#ff3d81;--i:#ff9f1c;--n:#00b894;--g:#3a86ff;--o:#b14aed;--ok:#00a383;--warn:#e07b00;--stop:#e5195c;color-scheme:light}
+:root[data-th=pop] .card{border-width:3px;box-shadow:.3rem .3rem 0 var(--line)}
+:root[data-th=pop] .btn{border-radius:99px;box-shadow:0 .25rem 0 rgba(0,0,0,.3)}
+:root[data-th=pop] body{background-image:radial-gradient(#ffd23f 14%,transparent 15%);background-size:1.6rem 1.6rem}
+:root[data-th=night]{--bg:#0a0a1f;--ink:#e8f0ff;--sub:#8fa3d6;--card:#14143a;--line:#2f2f78;--b:#ff4d8d;--i:#ffd23f;--n:#3dffa8;--g:#3da9ff;--o:#c07bff;--ok:#3dffa8;--warn:#ffd23f;--stop:#ff4d8d;color-scheme:dark}
+:root[data-th=night] .ball{box-shadow:inset -.5rem -.8rem 1.4rem rgba(0,0,0,.3),0 0 2.5rem var(--c)}
+:root[data-th=night] .btn.go,:root[data-th=night] .btn.warn{color:#0a0a1f}
+:root[data-th=gold]{--bg:#101a33;--ink:#f5e9c8;--sub:#c2b283;--card:#172447;--line:#46557f;--b:#c0392b;--i:#c9961a;--n:#2a8f55;--g:#2f7fbf;--o:#8a4aa8;--ok:#4fbf7f;--warn:#d4a017;--stop:#e0584a;color-scheme:dark}
+:root[data-th=gold] .disc{background:#fff7e0}
+:root[data-th=gold] .btn.warn,:root[data-th=gold] .btn.go{color:#101a33}
+:root[data-th=wa]{--bg:#f1e9d8;--ink:#2b2a33;--sub:#6b5f55;--card:#faf5e8;--line:#cdbf9f;--b:#c1272d;--i:#c97a10;--n:#4d7c3a;--g:#1f4e8c;--o:#6b3e7a;--ok:#4d7c3a;--warn:#b86e00;--stop:#b3202a;color-scheme:light}
+:root[data-th=wa] .card,:root[data-th=wa] .btn{border-radius:.35rem}
+:root[data-th=wa] .disc{background:#fbf7ec}
+</style>
+</head>
+<body>
+<div id="app"><div class="page"><div class="main"><div class="spin"></div>読み込み中…</div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ★ ここにFirebaseの設定を貼り付けます（手順は未設定のとき画面に表示されます） */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDNUSZ2gXRormhYFV4u5yr8Ug4sJaghEEI",
+  authDomain: "realtime-bingo-app-a0cec.firebaseapp.com",
+  databaseURL: "https://realtime-bingo-app-a0cec-default-rtdb.firebaseio.com",
+  projectId: "realtime-bingo-app-a0cec",
+  appId: "1:328755359522:web:398cbc2d48adc58674ff7b"
+};
+
+const RULES = `{
+  "rules": {
+    "rooms": { "$r": {
+      "pw": { ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length == 64" },
+      "hosts": { "$u": {
+        ".read": "auth != null && auth.uid == $u",
+        ".write": "auth != null && auth.uid == $u && newData.val() == newData.parent().parent().child('pw').val()" } },
+      "state": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('rooms').child($r).child('hosts').child(auth.uid).exists()",
+        ".validate": "newData.hasChildren(['status','max'])" },
+      "presence": {
+        ".read": "auth != null && root.child('rooms').child($r).child('hosts').child(auth.uid).exists()",
+        "$u": { ".write": "auth != null && auth.uid == $u", ".validate": "newData.isString() && newData.val().length == 1" } }
+    } }
+  }
+}`;
+
+const $ = s => document.querySelector(s), app = $('#app');
+const parse = s => s ? String(s).split(',').filter(Boolean).map(Number) : [];
+const BC = ['--b','--i','--n','--g','--o'];
+const colr = (n,m) => `var(${BC[Math.min(4, Math.floor((n-1)*5/m))]})`;
+const ball = (n,m,c='') => `<div class="ball ${c} ${n>99?'w3':''}" style="--c:${colr(n,m)}"><div class="disc">${m===75?`<span class="l">${'BINGO'[Math.floor((n-1)/15)]}</span>`:''}<span class="n">${n}</span></div></div>`;
+const chips = (d,m,k=8) => `<div class="chips">${d.slice(-k).reverse().map(n=>`<span class="chip" style="--c:${colr(n,m)}">${n}</span>`).join('')}</div>`;
+const grid = (m,d) => {const L=d[d.length-1];return `<div class="grid">${Array.from({length:m},(_,i)=>i+1).map(n=>`<span class="cell${d.includes(n)?' hit':''}${n===L?' last':''}" style="--c:${colr(n,m)}">${n}</span>`).join('')}</div>`};
+const THEMES = {
+  normal:['ノーマル',['#e8453c','#f29b1d','#1f9a62','#2b7de0','#8a4fd1']],
+  pop:['ポップ',['#ff3d81','#ff9f1c','#00b894','#3a86ff','#b14aed']],
+  night:['ナイト',['#ff4d8d','#ffd23f','#3dffa8','#3da9ff','#c07bff']],
+  gold:['ゴールド',['#c0392b','#c9961a','#2a8f55','#2f7fbf','#8a4aa8']],
+  wa:['和風',['#c1272d','#c97a10','#4d7c3a','#1f4e8c','#6b3e7a']]
+};
+function applyTheme(t){const e=document.documentElement;if(t&&t!=='normal'&&THEMES[t])e.dataset.th=t;else delete e.dataset.th}
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+let rt = 0;
+function face(el,n,m){el.style.setProperty('--c',colr(n,m));el.querySelector('.n').textContent=n;const l=el.querySelector('.l');if(l)l.textContent='BINGO'[Math.floor((n-1)/15)];el.classList.toggle('w3',n>99)}
+/* 球が転がって入り、数字がランダムに切り替わってから確定する */
+function reveal(el,n,m,done){
+  if(!el||still.matches){done&&done();return}
+  const my=rt;el.classList.add('roll');
+  const t=setInterval(()=>face(el,1+Math.random()*m|0,m),70);
+  setTimeout(()=>{clearInterval(t);face(el,n,m);el.classList.remove('roll');if(my===rt&&done)done()},1500);
+}
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const links = id => {const b=location.origin+location.pathname;return {g:`${b}#/r/${id}`,s:`${b}#/screen/${id}`,h:`${b}#/host/${id}`}};
+const sref = id => db.ref(`rooms/${id}/state`);
+
+/* テーマ（端末設定に追従 / 手動切替） */
+const mq = matchMedia('(prefers-color-scheme:dark)');
+function theme(){const t=localStorage.theme||'auto';const d=t==='dark'||(t==='auto'&&mq.matches);document.documentElement.toggleAttribute('data-dark',d)}
+mq.addEventListener('change',theme);theme();
+
+let db, uid, online=false, offs=[], wl=null, A={};
+const on = (r,ev,fn) => {r.on(ev,fn);offs.push(()=>r.off(ev,fn))};
+function cleanup(){rt++;applyTheme();offs.forEach(f=>f());offs=[];A={...G};try{wl&&wl.release()}catch(e){}wl=null;try{speechSynthesis.cancel()}catch(e){}}
+
+/* 共通UI */
+const bar = (id,v) => `<header class="bar"><span>ルーム <b>${id}</b></span><span class="tools">${v?'<button class="ic" data-act="voice" id="vb" aria-label="音声読み上げ"></button>':''}<button class="ic" data-act="theme" aria-label="表示テーマ切替">🌓</button><span id="conn" class="conn"></span></span></header>`;
+function setConn(){const c=$('#conn');if(c)c.innerHTML=online?'<i class="dot ok"></i>接続済み':'<i class="dot ng"></i>切断（再接続中…）';const v=$('#vb');if(v)v.textContent=localStorage.voice==='1'?'🔊':'🔇'}
+function watch(id,role){
+  const r=db.ref(`rooms/${id}/presence/${uid}`);
+  on(db.ref('.info/connected'),'value',s=>{online=!!s.val();setConn();if(online){r.onDisconnect().remove();r.set(role)}});
+  offs.push(()=>r.remove()); setConn();
+}
+async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function keepAwake(){wake();const f=()=>document.visibilityState==='visible'&&wake();document.addEventListener('visibilitychange',f);offs.push(()=>document.removeEventListener('visibilitychange',f))}
+function say(n){if(localStorage.voice!=='1'||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`${n}番`);u.lang='ja-JP';u.rate=.9;speechSynthesis.speak(u)}
+function copy(t,b){navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent='コピー済み';setTimeout(()=>b.textContent=o,1200)})}
+function drawQR(cv,t){
+  if(!window.qrcode){cv.outerHTML='<p class="sub">QRを読み込めませんでした</p>';return}
+  const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount(),c=8,m=c*4;cv.width=cv.height=n*c+m*2;
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#111';
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))x.fillRect(m+j*c,m+i*c,c,c)
+}
+
+/* 全画面共通アクション */
+const G = {
+  theme(){const o=['auto','light','dark'];localStorage.theme=o[(o.indexOf(localStorage.theme||'auto')+1)%3];theme()},
+  voice(){localStorage.voice=localStorage.voice==='1'?'0':'1';setConn();say(1)},
+  copy(v,b){copy(v==='rules'?RULES:b.dataset.t,b)}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];f&&f(b.dataset.v,b)});
+
+/* 画面：Firebase未設定 */
+function setup(){
+  app.innerHTML=`<div class="page"><div class="main" style="align-items:stretch;text-align:left"><h1>🎱 初期設定</h1>
+  <p class="sub">最初の1回だけ、無料のFirebaseを設定します。</p>
+  <div class="card"><ol style="padding-left:1.2rem;margin:0">
+  <li>Firebaseコンソールで「プロジェクトを追加」</li>
+  <li>「構築」→「Authentication」→ ログイン方法で<b>匿名</b>を有効化</li>
+  <li>「構築」→「Realtime Database」→ データベースを作成（ロケーションは asia-southeast1 など）</li>
+  <li>Realtime Databaseの「ルール」タブに下のルールを貼って公開</li>
+  <li>プロジェクトの設定 → 「ウェブアプリ」を登録し、表示された設定（databaseURLを含む）を、このHTML冒頭の <code>FIREBASE_CONFIG</code> に貼る</li>
+  <li>GitHubにpush → Settings → Pages で公開</li></ol></div>
+  <div class="card"><h2>貼り付けるルール</h2><pre>${RULES.replace(/</g,'&lt;')}</pre><button class="btn ghost" data-act="copy" data-v="rules">ルールをコピー</button></div></div></div>`;
+}
+
+/* 画面：ホーム */
+function home(){
+  const last=localStorage.lastHost;
+  app.innerHTML=`<div class="page"><div class="main"><h1>🎱 ビンゴマシーン</h1><p class="sub">スマホで一緒に見られるビンゴ抽選機</p>
+  <form class="card" id="fj"><h2>参加する</h2><input id="jid" inputmode="numeric" maxlength="5" placeholder="ルームID（5桁）" required><button class="btn go">参加</button></form>
+  <form class="card" id="fc"><h2>ルームを作る（ホスト）</h2><input id="cpw" type="password" autocomplete="new-password" minlength="4" placeholder="ホスト用パスワード（4文字以上）" required>
+  <button class="btn">ルームを作成</button><div class="err" id="ce"></div></form>
+  <form class="card" id="fh"><h2>ホストとして入る（別端末など）</h2><input id="hid" inputmode="numeric" maxlength="5" placeholder="ルームID" value="${last||''}" required>
+  <input id="hpw" type="password" autocomplete="current-password" placeholder="ホスト用パスワード" required><button class="btn ghost">ホストで入る</button><div class="err" id="he"></div></form></div></div>`;
+  $('#fj').onsubmit=e=>{e.preventDefault();location.hash=`#/r/${$('#jid').value.trim()}`};
+  $('#fc').onsubmit=async e=>{e.preventDefault();$('#ce').textContent='作成中…';
+    for(let k=0;k<5;k++){const id=String(Math.floor(10000+Math.random()*90000));const h=await sha(id+':'+$('#cpw').value);
+      try{await db.ref('rooms/'+id).update({pw:h,['hosts/'+uid]:h});
+        await sref(id).set({status:'standby',max:75,drawn:'',seq:0,theme:'normal'});localStorage.lastHost=id;location.hash=`#/host/${id}`;return}catch(x){}}
+    $('#ce').textContent='作成できませんでした。設定（ルール・匿名認証）を確認してください。'};
+  $('#fh').onsubmit=async e=>{e.preventDefault();const id=$('#hid').value.trim();$('#he').textContent='確認中…';
+    try{await db.ref(`rooms/${id}/hosts/${uid}`).set(await sha(id+':'+$('#hpw').value));localStorage.lastHost=id;location.hash=`#/host/${id}`;if(location.hash===`#/host/${id}`)route()}
+    catch(x){$('#he').textContent='ルームIDかパスワードが違います'}};
+}
+
+/* 画面：ホスト */
+async function hostView(id){
+  if(!/^\d{5}$/.test(id||''))return home();
+  let ok=false;try{ok=(await db.ref(`rooms/${id}/hosts/${uid}`).get()).exists()}catch(e){}
+  if(!ok){
+    app.innerHTML=`<div class="page"><div class="main"><h1>ホストで入る</h1><form class="card" id="fl"><h2>ルーム ${id}</h2><input id="lp" type="password" placeholder="ホスト用パスワード" required><button class="btn">入る</button><div class="err" id="le"></div></form><a href="#/">戻る</a></div></div>`;
+    $('#fl').onsubmit=async e=>{e.preventDefault();try{await db.ref(`rooms/${id}/hosts/${uid}`).set(await sha(id+':'+$('#lp').value));route()}catch(x){$('#le').textContent='ルームIDかパスワードが違います'}};
+    return;
+  }
+  localStorage.lastHost=id;const L=links(id);let S=null,pc={g:0,h:0},cool=false,prevLen=-1,autoSec=8,lastAt=Date.now(),lastKey='';
+  app.innerHTML=`<div class="page">${bar(id)}<div class="main" id="hm"></div>
+  <div class="main" style="justify-content:flex-start;padding-top:0"><details class="card"><summary>テーマ（全員の画面に反映）</summary><div class="row" style="flex-wrap:wrap;margin-top:.7rem">${Object.entries(THEMES).map(([k,[n,c]])=>`<button class="btn ghost th" style="width:auto;flex:1 1 40%" data-act="setth" data-v="${k}">${c.map(x=>`<i style="display:inline-block;width:.8rem;height:.8rem;border-radius:50%;background:${x};margin-right:2px"></i>`).join('')}<br>${n}</button>`).join('')}</div></details><details class="card"><summary>共有（QR・URL）</summary><br><canvas class="qr" id="qr"></canvas>
+  <div class="row" style="margin:.6rem 0"><button class="btn ghost" data-act="dl">QRを保存</button></div>
+  ${[['参加者用URL',L.g],['投影モード用URL（会場スクリーン）',L.s],['別端末ホスト用URL（要パスワード）',L.h]].map(([t,u])=>`<div class="sub">${t}</div><div class="link"><input readonly value="${u}"><button data-act="copy" data-t="${u}">コピー</button></div>`).join('')}</details></div></div>`;
+  drawQR($('#qr'),L.g);watch(id,'h');
+  const set=st=>sref(id).update({status:st,auto:0,autoBy:null});
+  const draw=()=>{if(cool)return;cool=true;setTimeout(()=>{cool=false;R()},2000);R();pick()};
+  const pick=()=>{
+    sref(id).transaction(s=>{if(!s||s.status!=='playing')return;const d=parse(s.drawn),r=[];for(let i=1;i<=s.max;i++)if(!d.includes(i))r.push(i);
+      if(!r.length)return s;d.push(r[Math.random()*r.length|0]);s.drawn=d.join(',');s.seq=(s.seq||0)+1;return s})};
+  A={...G,
+    dl(){const a=document.createElement('a');a.href=$('#qr').toDataURL();a.download=`bingo-${id}.png`;a.click()},
+    start:()=>sref(id).update({status:'playing',drawn:'',seq:0,auto:0,autoBy:null}),
+    pause:()=>set('paused'),resume:()=>set('playing'),end:()=>confirm('ゲームを終了しますか？')&&set('ended'),
+    standby:()=>sref(id).update({status:'standby',drawn:'',seq:0,auto:0,autoBy:null}),
+    close:()=>confirm('ルームを閉鎖しますか？参加者の画面も終了します。')&&set('closed'),
+    draw,setth:v=>sref(id).update({theme:v}),
+    auto(){S&&S.auto?sref(id).update({auto:0,autoBy:null}):sref(id).update({auto:autoSec,autoBy:uid})},
+    autosec(v){autoSec=+v;S&&S.auto&&sref(id).update({auto:autoSec,autoBy:uid})},
+    undo:()=>sref(id).transaction(s=>{if(!s)return;const d=parse(s.drawn);if(!d.length)return s;d.pop();s.drawn=d.join(',');s.seq=(s.seq||0)+1;return s}),
+    max:v=>sref(id).update({max:Math.max(2,Math.min(200,+v||75))})};
+  const R=fresh=>{
+    const hm=$('#hm');if(!hm)return;if(!S){hm.innerHTML='<div class="spin"></div>';return}
+    const d=parse(S.drawn),st=S.status,m=S.max,last=d[d.length-1];
+    const B={standby:['スタンバイ','w'],playing:['ゲーム中','g'],paused:['中断中','w'],ended:['ゲーム終了','n'],closed:['閉鎖済み','r']}[st]||['','n'];
+    let h=`<div><span class="badge ${B[1]}">${B[0]}</span><div class="sub" style="margin-top:.4rem">参加者 <b id="pg" style="color:var(--ink);font-size:1.3rem">${pc.g}</b> 人 ・ ホスト <span id="ph">${pc.h}</span> 台</div></div>`;
+    if(st==='standby')h+=`<div class="card"><h2>数字の範囲（1〜）</h2><div class="row" style="margin-bottom:.6rem">${[75,90,100].map(v=>`<button class="btn ${m===v?'':'ghost'}" data-act="max" data-v="${v}">${v}</button>`).join('')}</div>
+      <input type="number" min="2" max="200" value="${m}" onchange="A.max(this.value)" aria-label="自由設定"><div class="sub">75ならBINGOの文字が付きます。</div></div>
+      <button class="btn go" data-act="start">ゲーム開始</button><button class="btn ghost" data-act="close">ルーム閉鎖</button>`;
+    else if(st==='playing'||st==='paused'){
+      h+=(last?ball(last,m,'m'):'<p class="sub">下のボタンで最初の抽選をします</p>')+`<div class="sub">${d.length} / ${m} 個</div>${chips(d.slice(0,-1),m,6)}
+      <button class="btn draw" data-act="draw" ${st!=='playing'||cool||d.length>=m?'disabled':''}>抽選</button>
+      <div class="card" style="display:flex;gap:.6rem;align-items:center;padding:.6rem .8rem"><span style="flex:1;font-weight:800">自動抽選</span>
+      <select style="width:auto;margin:0" onchange="A.autosec(this.value)" aria-label="自動抽選の間隔">${[5,8,10,15,20,30].map(v=>`<option value="${v}" ${(S.auto||autoSec)===v?'selected':''}>${v}秒ごと</option>`).join('')}</select>
+      <button class="btn ${S.auto?'stop':'go'}" style="width:auto" data-act="auto" ${st==='playing'?'':'disabled'}>${S.auto?'停止':'開始'}</button></div>
+      <div class="row"><button class="btn ghost" data-act="undo" ${d.length?'':'disabled'}>1つ戻す</button>
+      ${st==='playing'?'<button class="btn warn" data-act="pause">中断</button>':'<button class="btn go" data-act="resume">再開</button>'}
+      <button class="btn stop" data-act="end">終了</button></div>`}
+    else if(st==='ended')h+=`<p>出た数字：<b>${d.length}</b> 個</p>${grid(m,d)}<button class="btn go" data-act="standby">スタンバイに戻る</button><button class="btn ghost" data-act="close">ルーム閉鎖</button>`;
+    else h+=`<p>ルームを閉鎖しました。</p><a href="#/">ホームへ</a>`;
+    hm.innerHTML=h;
+    document.querySelectorAll('.th').forEach(b=>b.style.borderColor=b.dataset.v===(S.theme||'normal')?'var(--ink)':'');
+    if(fresh){if(prevLen>=0&&d.length>prevLen&&last&&(st==='playing'||st==='paused'))reveal(hm.querySelector('.ball'),last,m);prevLen=d.length}
+  };
+  on(sref(id),'value',s=>{S=s.val();if(S){const k=`${S.seq}|${S.status}|${S.auto}`;if(k!==lastKey){lastKey=k;lastAt=Date.now()}applyTheme(S.theme)}R(true);setConn()});
+  const tick=setInterval(()=>{if(!S||S.status!=='playing'||!S.auto||S.autoBy!==uid)return;
+    if(parse(S.drawn).length>=S.max){sref(id).update({auto:0,autoBy:null});return}
+    if(Date.now()-lastAt>=S.auto*1000){lastAt=Date.now();pick()}},500);offs.push(()=>clearInterval(tick));
+  on(db.ref(`rooms/${id}/presence`),'value',s=>{pc={g:0,h:0};s.forEach(c=>{pc[c.val()==='h'?'h':'g']++});const a=$('#pg'),b=$('#ph');a&&(a.textContent=pc.g);b&&(b.textContent=pc.h)});
+}
+
+/* 画面：参加者 */
+function guestView(id){
+  if(!/^\d{5}$/.test(id||''))return home();
+  app.innerHTML=`<div class="page">${bar(id,1)}<div class="main" id="gm"><div class="spin"></div><b>読み込み中…</b></div></div><div class="sheet" id="sh" hidden></div>`;
+  watch(id,'g');keepAwake();let prev=-1,S=null;
+  const sheet=()=>{const sh=$('#sh');if(sh.hidden||!S)return;const d=parse(S.drawn);
+    sh.innerHTML=`<h3>これまでに出た数字（${d.length}個）</h3>${chips(d,S.max,12)}${grid(S.max,d)}<button class="btn" data-act="closeh">閉じる</button>`};
+  A={...G,hist(){$('#sh').hidden=false;sheet()},closeh(){$('#sh').hidden=true}};
+  on(sref(id),'value',sn=>{
+    const s=sn.val(),gm=$('#gm');S=s;applyTheme(s&&s.theme);
+    if(!s){gm.innerHTML='<b>ルームが見つかりません</b><p class="sub">IDを確認してください</p><a href="#/">ホームへ</a>';return}
+    const d=parse(s.drawn),st=s.status,last=d[d.length-1],isNew=prev>=0&&d.length>prev&&last;
+    prev=d.length;
+    if(st==='standby')gm.innerHTML='<div class="spin"></div><b style="font-size:1.2rem">ゲームの開始をお待ちください</b><p class="sub">この画面のままで大丈夫です</p>';
+    else if(st==='closed')gm.innerHTML='<b style="font-size:1.2rem">ルームは閉鎖されました</b><p class="sub">ご参加ありがとうございました</p>';
+    else gm.innerHTML=(st==='paused'?'<span class="badge w">中断中</span>':st==='ended'?'<span class="badge n">ゲーム終了</span>':'')+
+      (last?ball(last,s.max):'<div class="spin"></div><b>最初の抽選を待っています</b>')+(last?`<div class="sub">${d.length}個目</div>`:'')+
+      `<button class="btn ghost" data-act="hist">過去の数字を見る</button>`;
+    if(isNew)reveal($('#gm .ball'),last,s.max,()=>{navigator.vibrate&&navigator.vibrate([90,50,90]);say(last);sheet()});
+    sheet();setConn();
+  });
+}
+
+/* 画面：投影モード */
+function screenView(id){
+  if(!/^\d{5}$/.test(id||''))return home();
+  app.innerHTML=`<div class="page">${bar(id,1)}<div class="scr" id="sc"><div class="spin"></div></div></div>`;
+  watch(id,'s');keepAwake();let prev=-1;
+  on(sref(id),'value',sn=>{
+    const s=sn.val(),sc=$('#sc');if(!s){sc.innerHTML='<b>ルームが見つかりません</b>';return}
+    applyTheme(s.theme);const d=parse(s.drawn),last=d[d.length-1],isNew=prev>=0&&d.length>prev&&s.status==='playing';prev=d.length;
+    sc.innerHTML=s.status==='standby'?'<div style="text-align:center"><div class="spin" style="margin:auto"></div><h1>まもなく開始します</h1></div>':s.status==='closed'?'<h1>ご参加ありがとうございました</h1>':
+      `<div style="text-align:center">${last?ball(last,s.max):'<h1>抽選を待っています</h1>'}<div class="sub" style="margin-top:.6rem">${d.length} / ${s.max}${s.status==='paused'?' ・ 中断中':''}</div></div><div class="side" id="sg">${grid(s.max,isNew?d.slice(0,-1):d)}</div>`;
+    if(isNew)reveal($('#sc .ball'),last,s.max,()=>{say(last);const g=$('#sg');g&&(g.innerHTML=grid(s.max,d))});
+    setConn();
+  });
+}
+
+function route(){
+  cleanup();const [,k,id]=location.hash.split('/');
+  ({host:hostView,r:guestView,screen:screenView}[k]||home)(id);
+}
+addEventListener('hashchange',route);
+
+/* 起動 */
+if(!FIREBASE_CONFIG.databaseURL){setup()}
+else try{
+  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();
+  firebase.auth().onAuthStateChanged(u=>{if(u&&!uid){uid=u.uid;route()}});
+  firebase.auth().signInAnonymously().catch(e=>{app.innerHTML='<div class="page"><div class="main"><b>接続に失敗しました</b><p class="sub">Firebaseの「匿名認証」が有効か確認してください。</p></div></div>'});
+}catch(e){setup()}
+</script>
+</body>
+</html>
