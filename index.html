@@ -3,14 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6efe3">
+<meta name="theme-color" content="#ffffff">
 <title>ビンゴマシーン</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎱%3C/text%3E%3C/svg%3E">
 <style>
-:root{--bg:#f6efe3;--ink:#2a1d3b;--sub:#6d5f80;--card:#fffaf0;--line:#e3d6bf;
+:root{--bg:#ffffff;--ink:#2a1d3b;--sub:#6d5f80;--card:#f7f5fb;--line:#e0dae9;
 --b:#e8453c;--i:#f29b1d;--n:#1f9a62;--g:#2b7de0;--o:#8a4fd1;--ok:#1f9a62;--warn:#d98200;--stop:#d63a31;color-scheme:light}
-:root[data-dark]{--bg:#1a1226;--ink:#f4ecff;--sub:#b3a5c9;--card:#261a37;--line:#3f2f58;
---b:#ff6a60;--i:#ffb347;--n:#3ccf8e;--g:#5a9cff;--o:#b184f0;--ok:#3ccf8e;--warn:#ffb347;--stop:#ff6a60;color-scheme:dark}
 *{box-sizing:border-box}
 html{font-size:100%;-webkit-text-size-adjust:100%}
 @supports (font:-apple-system-body){html{font:-apple-system-body}}
@@ -98,11 +96,11 @@ h1{margin:.2rem 0;font-size:1.8rem}
 <script>
 /* ★ ここにFirebaseの設定を貼り付けます（手順は未設定のとき画面に表示されます） */
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDNUSZ2gXRormhYFV4u5yr8Ug4sJaghEEI",
-  authDomain: "realtime-bingo-app-a0cec.firebaseapp.com",
-  databaseURL: "https://realtime-bingo-app-a0cec-default-rtdb.firebaseio.com",
-  projectId: "realtime-bingo-app-a0cec",
-  appId: "1:328755359522:web:398cbc2d48adc58674ff7b"
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  appId: ""
 };
 
 const RULES = `{
@@ -131,7 +129,7 @@ const ball = (n,m,c='') => `<div class="ball ${c} ${n>99?'w3':''}" style="--c:${
 const chips = (d,m,k=8) => `<div class="chips">${d.slice(-k).reverse().map(n=>`<span class="chip" style="--c:${colr(n,m)}">${n}</span>`).join('')}</div>`;
 const grid = (m,d) => {const L=d[d.length-1];return `<div class="grid">${Array.from({length:m},(_,i)=>i+1).map(n=>`<span class="cell${d.includes(n)?' hit':''}${n===L?' last':''}" style="--c:${colr(n,m)}">${n}</span>`).join('')}</div>`};
 const THEMES = {
-  normal:['ノーマル',['#e8453c','#f29b1d','#1f9a62','#2b7de0','#8a4fd1']],
+  normal:['ホワイト',['#e8453c','#f29b1d','#1f9a62','#2b7de0','#8a4fd1']],
   pop:['ポップ',['#ff3d81','#ff9f1c','#00b894','#3a86ff','#b14aed']],
   night:['ナイト',['#ff4d8d','#ffd23f','#3dffa8','#3da9ff','#c07bff']],
   gold:['ゴールド',['#c0392b','#c9961a','#2a8f55','#2f7fbf','#8a4aa8']],
@@ -152,18 +150,14 @@ const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', 
 const links = id => {const b=location.origin+location.pathname;return {g:`${b}#/r/${id}`,s:`${b}#/screen/${id}`,h:`${b}#/host/${id}`}};
 const sref = id => db.ref(`rooms/${id}/state`);
 
-/* テーマ（端末設定に追従 / 手動切替） */
-const mq = matchMedia('(prefers-color-scheme:dark)');
-function theme(){const t=localStorage.theme||'auto';const d=t==='dark'||(t==='auto'&&mq.matches);document.documentElement.toggleAttribute('data-dark',d)}
-mq.addEventListener('change',theme);theme();
 
 let db, uid, online=false, offs=[], wl=null, A={};
 const on = (r,ev,fn) => {r.on(ev,fn);offs.push(()=>r.off(ev,fn))};
 function cleanup(){rt++;applyTheme();offs.forEach(f=>f());offs=[];A={...G};try{wl&&wl.release()}catch(e){}wl=null;try{speechSynthesis.cancel()}catch(e){}}
 
 /* 共通UI */
-const bar = (id,v) => `<header class="bar"><span>ルーム <b>${id}</b></span><span class="tools">${v?'<button class="ic" data-act="voice" id="vb" aria-label="音声読み上げ"></button>':''}<button class="ic" data-act="theme" aria-label="表示テーマ切替">🌓</button><span id="conn" class="conn"></span></span></header>`;
-function setConn(){const c=$('#conn');if(c)c.innerHTML=online?'<i class="dot ok"></i>接続済み':'<i class="dot ng"></i>切断（再接続中…）';const v=$('#vb');if(v)v.textContent=localStorage.voice==='1'?'🔊':'🔇'}
+const bar = (id,v) => `<header class="bar"><span>ルーム <b>${id}</b></span><span class="tools">${v?'<button class="ic" data-act="voice" id="vb" aria-label="音声読み上げ"></button>':''}<span id="conn" class="conn"></span></span></header>`;
+function setConn(){const c=$('#conn');if(c)c.innerHTML=online?'<i class="dot ok"></i>接続済み':'<i class="dot ng"></i>切断（再接続中…）';const v=$('#vb');if(v)v.textContent=voiceReady&&voiceOn?'🔊':'🔇'}
 function watch(id,role){
   const r=db.ref(`rooms/${id}/presence/${uid}`);
   on(db.ref('.info/connected'),'value',s=>{online=!!s.val();setConn();if(online){r.onDisconnect().remove();r.set(role)}});
@@ -171,7 +165,9 @@ function watch(id,role){
 }
 async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function keepAwake(){wake();const f=()=>document.visibilityState==='visible'&&wake();document.addEventListener('visibilitychange',f);offs.push(()=>document.removeEventListener('visibilitychange',f))}
-function say(n){if(localStorage.voice!=='1'||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`${n}番`);u.lang='ja-JP';u.rate=.9;speechSynthesis.speak(u)}
+let voiceOn=true,voiceReady=false,vnote=()=>{};
+function speak(t){if(!('speechSynthesis' in window))return;try{speechSynthesis.resume()}catch(e){}const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.9;speechSynthesis.speak(u)}
+function say(n){if(voiceOn&&voiceReady)speak(`${n}番`)}
 function copy(t,b){navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent='コピー済み';setTimeout(()=>b.textContent=o,1200)})}
 function drawQR(cv,t){
   if(!window.qrcode){cv.outerHTML='<p class="sub">QRを読み込めませんでした</p>';return}
@@ -182,8 +178,7 @@ function drawQR(cv,t){
 
 /* 全画面共通アクション */
 const G = {
-  theme(){const o=['auto','light','dark'];localStorage.theme=o[(o.indexOf(localStorage.theme||'auto')+1)%3];theme()},
-  voice(){localStorage.voice=localStorage.voice==='1'?'0':'1';setConn();say(1)},
+  voice(){voiceReady=true;setConn();vnote();speak('音声を有効にしました')},
   copy(v,b){copy(v==='rules'?RULES:b.dataset.t,b)}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];f&&f(b.dataset.v,b)});
@@ -215,7 +210,7 @@ function home(){
   $('#fc').onsubmit=async e=>{e.preventDefault();$('#ce').textContent='作成中…';
     for(let k=0;k<5;k++){const id=String(Math.floor(10000+Math.random()*90000));const h=await sha(id+':'+$('#cpw').value);
       try{await db.ref('rooms/'+id).update({pw:h,['hosts/'+uid]:h});
-        await sref(id).set({status:'standby',max:75,drawn:'',seq:0,theme:'normal'});localStorage.lastHost=id;location.hash=`#/host/${id}`;return}catch(x){}}
+        await sref(id).set({status:'standby',max:75,drawn:'',seq:0,theme:'normal',voice:1});localStorage.lastHost=id;location.hash=`#/host/${id}`;return}catch(x){}}
     $('#ce').textContent='作成できませんでした。設定（ルール・匿名認証）を確認してください。'};
   $('#fh').onsubmit=async e=>{e.preventDefault();const id=$('#hid').value.trim();$('#he').textContent='確認中…';
     try{await db.ref(`rooms/${id}/hosts/${uid}`).set(await sha(id+':'+$('#hpw').value));localStorage.lastHost=id;location.hash=`#/host/${id}`;if(location.hash===`#/host/${id}`)route()}
@@ -233,7 +228,7 @@ async function hostView(id){
   }
   localStorage.lastHost=id;const L=links(id);let S=null,pc={g:0,h:0},cool=false,prevLen=-1,autoSec=8,lastAt=Date.now(),lastKey='';
   app.innerHTML=`<div class="page">${bar(id)}<div class="main" id="hm"></div>
-  <div class="main" style="justify-content:flex-start;padding-top:0"><details class="card"><summary>テーマ（全員の画面に反映）</summary><div class="row" style="flex-wrap:wrap;margin-top:.7rem">${Object.entries(THEMES).map(([k,[n,c]])=>`<button class="btn ghost th" style="width:auto;flex:1 1 40%" data-act="setth" data-v="${k}">${c.map(x=>`<i style="display:inline-block;width:.8rem;height:.8rem;border-radius:50%;background:${x};margin-right:2px"></i>`).join('')}<br>${n}</button>`).join('')}</div></details><details class="card"><summary>共有（QR・URL）</summary><br><canvas class="qr" id="qr"></canvas>
+  <div class="main" style="justify-content:flex-start;padding-top:0"><div class="card" style="display:flex;align-items:center;gap:.6rem"><span style="flex:1;font-weight:800">投影画面の音声読み上げ</span><button class="btn go" id="vx" style="width:auto" data-act="vox">オン</button></div><details class="card"><summary>テーマ（全員の画面に反映）</summary><div class="row" style="flex-wrap:wrap;margin-top:.7rem">${Object.entries(THEMES).map(([k,[n,c]])=>`<button class="btn ghost th" style="width:auto;flex:1 1 40%" data-act="setth" data-v="${k}">${c.map(x=>`<i style="display:inline-block;width:.8rem;height:.8rem;border-radius:50%;background:${x};margin-right:2px"></i>`).join('')}<br>${n}</button>`).join('')}</div></details><details class="card"><summary>共有（QR・URL）</summary><br><canvas class="qr" id="qr"></canvas>
   <div class="row" style="margin:.6rem 0"><button class="btn ghost" data-act="dl">QRを保存</button></div>
   ${[['参加者用URL',L.g],['投影モード用URL（会場スクリーン）',L.s],['別端末ホスト用URL（要パスワード）',L.h]].map(([t,u])=>`<div class="sub">${t}</div><div class="link"><input readonly value="${u}"><button data-act="copy" data-t="${u}">コピー</button></div>`).join('')}</details></div></div>`;
   drawQR($('#qr'),L.g);watch(id,'h');
@@ -248,7 +243,7 @@ async function hostView(id){
     pause:()=>set('paused'),resume:()=>set('playing'),end:()=>confirm('ゲームを終了しますか？')&&set('ended'),
     standby:()=>sref(id).update({status:'standby',drawn:'',seq:0,auto:0,autoBy:null}),
     close:()=>confirm('ルームを閉鎖しますか？参加者の画面も終了します。')&&set('closed'),
-    draw,setth:v=>sref(id).update({theme:v}),
+    draw,setth:v=>sref(id).update({theme:v}),vox:()=>sref(id).update({voice:S&&S.voice===0?1:0}),
     auto(){S&&S.auto?sref(id).update({auto:0,autoBy:null}):sref(id).update({auto:autoSec,autoBy:uid})},
     autosec(v){autoSec=+v;S&&S.auto&&sref(id).update({auto:autoSec,autoBy:uid})},
     undo:()=>sref(id).transaction(s=>{if(!s)return;const d=parse(s.drawn);if(!d.length)return s;d.pop();s.drawn=d.join(',');s.seq=(s.seq||0)+1;return s}),
@@ -273,6 +268,7 @@ async function hostView(id){
     else if(st==='ended')h+=`<p>出た数字：<b>${d.length}</b> 個</p>${grid(m,d)}<button class="btn go" data-act="standby">スタンバイに戻る</button><button class="btn ghost" data-act="close">ルーム閉鎖</button>`;
     else h+=`<p>ルームを閉鎖しました。</p><a href="#/">ホームへ</a>`;
     hm.innerHTML=h;
+    const vx=$('#vx');if(vx){const o=S.voice!==0;vx.textContent=o?'オン':'オフ';vx.className='btn '+(o?'go':'ghost')}
     document.querySelectorAll('.th').forEach(b=>b.style.borderColor=b.dataset.v===(S.theme||'normal')?'var(--ink)':'');
     if(fresh){if(prevLen>=0&&d.length>prevLen&&last&&(st==='playing'||st==='paused'))reveal(hm.querySelector('.ball'),last,m);prevLen=d.length}
   };
@@ -286,7 +282,7 @@ async function hostView(id){
 /* 画面：参加者 */
 function guestView(id){
   if(!/^\d{5}$/.test(id||''))return home();
-  app.innerHTML=`<div class="page">${bar(id,1)}<div class="main" id="gm"><div class="spin"></div><b>読み込み中…</b></div></div><div class="sheet" id="sh" hidden></div>`;
+  app.innerHTML=`<div class="page">${bar(id)}<div class="main" id="gm"><div class="spin"></div><b>読み込み中…</b></div></div><div class="sheet" id="sh" hidden></div>`;
   watch(id,'g');keepAwake();let prev=-1,S=null;
   const sheet=()=>{const sh=$('#sh');if(sh.hidden||!S)return;const d=parse(S.drawn);
     sh.innerHTML=`<h3>これまでに出た数字（${d.length}個）</h3>${chips(d,S.max,12)}${grid(S.max,d)}<button class="btn" data-act="closeh">閉じる</button>`};
@@ -301,7 +297,7 @@ function guestView(id){
     else gm.innerHTML=(st==='paused'?'<span class="badge w">中断中</span>':st==='ended'?'<span class="badge n">ゲーム終了</span>':'')+
       (last?ball(last,s.max):'<div class="spin"></div><b>最初の抽選を待っています</b>')+(last?`<div class="sub">${d.length}個目</div>`:'')+
       `<button class="btn ghost" data-act="hist">過去の数字を見る</button>`;
-    if(isNew)reveal($('#gm .ball'),last,s.max,()=>{navigator.vibrate&&navigator.vibrate([90,50,90]);say(last);sheet()});
+    if(isNew)reveal($('#gm .ball'),last,s.max,()=>{navigator.vibrate&&navigator.vibrate([90,50,90]);sheet()});
     sheet();setConn();
   });
 }
@@ -309,14 +305,17 @@ function guestView(id){
 /* 画面：投影モード */
 function screenView(id){
   if(!/^\d{5}$/.test(id||''))return home();
-  app.innerHTML=`<div class="page">${bar(id,1)}<div class="scr" id="sc"><div class="spin"></div></div></div>`;
-  watch(id,'s');keepAwake();let prev=-1;
+  app.innerHTML=`<div class="page">${bar(id,1)}<div id="vn" class="sub" style="text-align:center;font-weight:700"></div><div class="scr" id="sc"><div class="spin"></div></div></div>`;
+  watch(id,'s');keepAwake();let spoken=-1,cs=null;
+  vnote=()=>{const e=$('#vn');if(e)e.textContent=voiceOn&&!voiceReady?'🔇 音声を出すには、右上のボタンをタップしてください':''};
   on(sref(id),'value',sn=>{
     const s=sn.val(),sc=$('#sc');if(!s){sc.innerHTML='<b>ルームが見つかりません</b>';return}
-    applyTheme(s.theme);const d=parse(s.drawn),last=d[d.length-1],isNew=prev>=0&&d.length>prev&&s.status==='playing';prev=d.length;
+    applyTheme(s.theme);voiceOn=s.voice!==0;vnote();cs=s;
+    const d=parse(s.drawn),last=d[d.length-1];if(spoken<0||d.length<spoken)spoken=d.length;
+    const fresh=d.slice(spoken),isNew=fresh.length>0;spoken=d.length;
     sc.innerHTML=s.status==='standby'?'<div style="text-align:center"><div class="spin" style="margin:auto"></div><h1>まもなく開始します</h1></div>':s.status==='closed'?'<h1>ご参加ありがとうございました</h1>':
-      `<div style="text-align:center">${last?ball(last,s.max):'<h1>抽選を待っています</h1>'}<div class="sub" style="margin-top:.6rem">${d.length} / ${s.max}${s.status==='paused'?' ・ 中断中':''}</div></div><div class="side" id="sg">${grid(s.max,isNew?d.slice(0,-1):d)}</div>`;
-    if(isNew)reveal($('#sc .ball'),last,s.max,()=>{say(last);const g=$('#sg');g&&(g.innerHTML=grid(s.max,d))});
+      `<div style="text-align:center">${last?ball(last,s.max):'<h1>抽選を待っています</h1>'}<div class="sub" style="margin-top:.6rem">${d.length} / ${s.max}${s.status==='paused'?' ・ 中断中':''}</div></div><div class="side" id="sg">${grid(s.max,d.slice(0,d.length-fresh.length))}</div>`;
+    if(isNew)reveal($('#sc .ball'),last,s.max,()=>{fresh.forEach(say);const g=$('#sg');g&&cs&&(g.innerHTML=grid(cs.max,parse(cs.drawn)))});
     setConn();
   });
 }
